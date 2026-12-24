@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cupones de Navidad 🎄</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; color: white; margin-bottom: 40px; padding: 20px; }
+        header h1 { font-size: 2.5em; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        .subtitle { font-size: 1.2em; opacity: 0.9; }
+        .coupons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            padding: 20px;
+        }
+        .coupon-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .coupon-card:hover { transform: translateY(-5px); box-shadow: 0 12px 24px rgba(0,0,0,0.3); }
+        .coupon-card.locked { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+        .coupon-card.unlocked { background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%); }
+        .coupon-icon { font-size: 3em; text-align: center; margin-bottom: 15px; }
+        .coupon-title { font-size: 1.3em; font-weight: bold; text-align: center; margin-bottom: 10px; color: #333; }
+        .coupon-status {
+            text-align: center;
+            padding: 8px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+        .locked .coupon-status { background: #ff6b6b; color: white; }
+        .unlocked .coupon-status { background: #51cf66; color: white; }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+            animation: slideIn 0.3s;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+        }
+        .close:hover { color: #000; }
+        .modal-content h2 { color: #667eea; margin-bottom: 20px; text-align: center; }
+        .challenge-question {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .challenge-input {
+            width: 100%;
+            padding: 12px;
+            font-size: 1em;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .challenge-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        .challenge-option {
+            padding: 12px;
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .challenge-option:hover { background: #e9ecef; border-color: #667eea; }
+        .challenge-option.selected { background: #667eea; color: white; border-color: #667eea; }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: scale(1.05); }
+        .coupon-revealed { text-align: center; }
+        .coupon-revealed h2 { color: #51cf66; font-size: 2em; }
+        #coupon-content {
+            font-size: 1.3em;
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            color: #333;
+        }
+        .error-message { color: #ff6b6b; text-align: center; margin-top: 10px; font-weight: bold; }
+        .reset-section { text-align: center; margin: 40px 0 20px; }
+        .reset-btn {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.95em;
+            opacity: 0.8;
+            transition: all 0.3s;
+        }
+        .reset-btn:hover { opacity: 1; background: rgba(255,255,255,0.1); }
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8em; }
+            .coupons-grid { grid-template-columns: 1fr; }
+            .modal-content { width: 95%; margin: 5% auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎄 Cupones de Navidad 🎁</h1>
+            <p class="subtitle">¡Feliz Navidad, mi amor! Responde cada pregunta sobre nosotros para desbloquear tu cupón</p>
+        </header>
+        <div id="coupons-container" class="coupons-grid"></div>
+        <div class="reset-section">
+            <button class="reset-btn" onclick="resetCoupons()">🔄 Reiniciar cupones</button>
+        </div>
+    </div>
+
+    <div id="challenge-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="challenge-title">Reto</h2>
+            <div id="challenge-content"></div>
+            <button id="submit-challenge" class="btn">Verificar</button>
+        </div>
+    </div>
+
+    <div id="coupon-modal" class="modal">
+        <div class="modal-content coupon-revealed">
+            <span class="close">&times;</span>
+            <h2>🎉 ¡Cupón Desbloqueado!</h2>
+            <div id="coupon-content"></div>
+            <button class="btn" onclick="closeCouponModal()">¡Genial!</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // 👇 CUPONERAS PERSONALIZADAS 👇
+        // ============================================
+        const coupons = [
+            {
+                id: 1,
+                icon: '🍦',
+                title: 'Helado Juntos',
+                description: 'Válido para ir a tomar un helado cuando tú quieras, con el sabor que más te guste y de la mano de tu esposo ❤️',
+                challenge: {
+                    type: 'question',
+                    question: '¿En la fila de qué concierto nos conocimos por primera vez?',
+                    answer: 'atajo',
+                    hint: 'Un grupo boliviano que nos unió antes de ser novios...'
+                }
+            },
+            {
+                id: 2,
+                icon: '🎬',
+                title: 'Noche de Película',
+                description: 'Válido para elegir la película, preparar palomitas y acurrucarnos en el sofá toda la noche 🍿',
+                challenge: {
+                    type: 'options',
+                    question: '¿Cómo se llama nuestra princesa perruna de 4 patas?',
+                    options: ['Luna', 'Aria', 'Kira', 'Mía'],
+                    correct: 1
+                }
+            },
+            {
+                id: 3,
+                icon: '🔥',
+                title: 'Noche Romántica',
+                description: 'Válido para una noche especial de pasión, caricias y amor solo para nosotros dos en la camita 💋',
+                challenge: {
+                    type: 'puzzle',
+                    question: 'Ordena las letras para descubrir la palabra: S A O R M',
+                    answer: 'amor',
+                    hint: 'Lo que siento por ti cada día más...'
+                }
+            },
+            {
+                id: 4,
+                icon: '🍽️',
+                title: 'Cena Romántica',
+                description: 'Válido para una cena especial preparada con mucho amor, con velas, música y todo lo que te guste 🕯️',
+                challenge: {
+                    type: 'question',
+                    question: '¿En qué mes nos casamos? (solo el nombre del mes)',
+                    answer: 'abril',
+                    hint: 'Un mes de otoño donde dijimos "sí, acepto"...'
+                }
+            },
+            {
+                id: 5,
+                icon: '💆',
+                title: 'Masaje Relajante',
+                description: 'Válido para un masaje relajante de espalda, pies o donde tú quieras, hecho con todo el cariño del mundo 💕',
+                challenge: {
+                    type: 'options',
+                    question: '¿Cuál es el deporte favorito de tu esposo?',
+                    options: ['Fútbol', 'Correr', 'Andar en bicicleta', 'Nadar'],
+                    correct: 2
+                }
+            },
+            {
+                id: 6,
+                icon: '🌹',
+                title: 'Desayuno en la Cama',
+                description: 'Válido para despertar con un desayuno especial servido en la cama, con café, jugo y mucho amor ☕',
+                challenge: {
+                    type: 'question',
+                    question: '¿Qué nos encanta tomar con hielo todas las noches juntos?',
+                    answer: 'gaseosa',
+                    hint: 'También le decimos refresco o soda... 🥤'
+                }
+            }
+        ];
+        // ============================================
+        // 👆 FIN DE LA SECCIÓN 👆
+        // ============================================
+
+        let unlockedCoupons = JSON.parse(localStorage.getItem('unlockedCoupons')) || [];
+        let currentCoupon = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            renderCoupons();
+            setupModalEvents();
+        });
+
+        function resetCoupons() {
+            if (confirm('¿Seguro que quieres reiniciar todos los cupones? Se borrarán los desbloqueados.')) {
+                localStorage.removeItem('unlockedCoupons');
+                unlockedCoupons = [];
+                renderCoupons();
+                alert('✅ Cupones reiniciados correctamente');
+            }
+        }
+
+        function renderCoupons() {
+            const container = document.getElementById('coupons-container');
+            container.innerHTML = '';
+            coupons.forEach(coupon => {
+                const isUnlocked = unlockedCoupons.includes(coupon.id);
+                const card = document.createElement('div');
+                card.className = `coupon-card ${isUnlocked ? 'unlocked' : 'locked'}`;
+                card.onclick = () => handleCouponClick(coupon);
+                card.innerHTML = `
+                    <div class="coupon-icon">${coupon.icon}</div>
+                    <div class="coupon-title">${coupon.title}</div>
+                    <div class="coupon-status">
+                        ${isUnlocked ? '✓ Desbloqueado' : '🔒 Responde la pregunta'}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function handleCouponClick(coupon) {
+            const isUnlocked = unlockedCoupons.includes(coupon.id);
+            if (isUnlocked) {
+                showCoupon(coupon);
+            } else {
+                showChallenge(coupon);
+            }
+        }
+
+        function showChallenge(coupon) {
+            currentCoupon = coupon;
+            const modal = document.getElementById('challenge-modal');
+            const title = document.getElementById('challenge-title');
+            const content = document.getElementById('challenge-content');
+            title.textContent = `Reto para: ${coupon.title}`;
+            let challengeHTML = `<div class="challenge-question">${coupon.challenge.question}</div>`;
+            if (coupon.challenge.type === 'question' || coupon.challenge.type === 'puzzle' || coupon.challenge.type === 'math') {
+                challengeHTML += `
+                    <input type="text" id="challenge-answer" class="challenge-input" placeholder="Tu respuesta..." autocomplete="off">
+                    ${coupon.challenge.hint ? `<p style="text-align: center; color: #666; font-size: 0.9em;">💡 Pista: ${coupon.challenge.hint}</p>` : ''}
+                `;
+            } else if (coupon.challenge.type === 'options') {
+                challengeHTML += '<div class="challenge-options">';
+                coupon.challenge.options.forEach((option, index) => {
+                    challengeHTML += `
+                        <div class="challenge-option" data-index="${index}" onclick="selectOption(${index})">
+                            ${option}
+                        </div>
+                    `;
+                });
+                challengeHTML += '</div>';
+            }
+            content.innerHTML = challengeHTML;
+            modal.style.display = 'block';
+            // Enfocar el input automáticamente
+            setTimeout(() => {
+                const input = document.getElementById('challenge-answer');
+                if (input) input.focus();
+            }, 100);
+        }
+
+        function selectOption(index) {
+            const options = document.querySelectorAll('.challenge-option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            options[index].classList.add('selected');
+        }
+
+        function verifyChallenge() {
+            if (!currentCoupon) return;
+            const challenge = currentCoupon.challenge;
+            let isCorrect = false;
+            if (challenge.type === 'options') {
+                const selected = document.querySelector('.challenge-option.selected');
+                if (selected) {
+                    const selectedIndex = parseInt(selected.dataset.index);
+                    isCorrect = selectedIndex === challenge.correct;
+                }
+            } else {
+                const answerInput = document.getElementById('challenge-answer');
+                if (answerInput) {
+                    // Limpiar la respuesta: minúsculas, sin espacios extra, sin acentos
+                    const userAnswer = answerInput.value.trim().toLowerCase()
+                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                    const correctAnswer = challenge.answer.toLowerCase()
+                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                    isCorrect = userAnswer === correctAnswer;
+                }
+            }
+            if (isCorrect) {
+                unlockCoupon(currentCoupon);
+                closeChallengeModal();
+            } else {
+                showError('Respuesta incorrecta. ¡Intenta de nuevo! 💪');
+            }
+        }
+
+        function unlockCoupon(coupon) {
+            if (!unlockedCoupons.includes(coupon.id)) {
+                unlockedCoupons.push(coupon.id);
+                localStorage.setItem('unlockedCoupons', JSON.stringify(unlockedCoupons));
+            }
+            renderCoupons();
+            showCoupon(coupon);
+        }
+
+        function showCoupon(coupon) {
+            const modal = document.getElementById('coupon-modal');
+            const content = document.getElementById('coupon-content');
+            content.innerHTML = `
+                <div style="font-size: 3em; margin-bottom: 15px;">${coupon.icon}</div>
+                <div style="font-size: 1.5em; font-weight: bold; margin-bottom: 10px;">${coupon.title}</div>
+                <div>${coupon.description}</div>
+            `;
+            modal.style.display = 'block';
+        }
+
+        function showError(message) {
+            const existingError = document.querySelector('.error-message');
+            if (existingError) existingError.remove();
+            const error = document.createElement('div');
+            error.className = 'error-message';
+            error.textContent = message;
+            const content = document.getElementById('challenge-content');
+            content.appendChild(error);
+            setTimeout(() => error.remove(), 3000);
+        }
+
+        function closeChallengeModal() {
+            document.getElementById('challenge-modal').style.display = 'none';
+            currentCoupon = null;
+        }
+
+        function closeCouponModal() {
+            document.getElementById('coupon-modal').style.display = 'none';
+        }
+
+        function setupModalEvents() {
+            document.querySelectorAll('.close').forEach(closeBtn => {
+                closeBtn.onclick = function() {
+                    document.getElementById('challenge-modal').style.display = 'none';
+                    document.getElementById('coupon-modal').style.display = 'none';
+                    currentCoupon = null;
+                };
+            });
+            window.onclick = function(event) {
+                const challengeModal = document.getElementById('challenge-modal');
+                const couponModal = document.getElementById('coupon-modal');
+                if (event.target === challengeModal) {
+                    challengeModal.style.display = 'none';
+                    currentCoupon = null;
+                }
+                if (event.target === couponModal) {
+                    couponModal.style.display = 'none';
+                }
+            };
+            document.getElementById('submit-challenge').onclick = verifyChallenge;
+            document.addEventListener('keypress', function(event) {
+                if (event.key === 'Enter' && document.getElementById('challenge-modal').style.display === 'block') {
+                    verifyChallenge();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
